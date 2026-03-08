@@ -44,6 +44,7 @@ func main() {
 		WithLogger(appLogger).
 		WithDatabase(db).
 		WithRedis().
+		WithRabbitMQ().
 		WithRepositories().
 		WithAdapters().
 		WithServices().

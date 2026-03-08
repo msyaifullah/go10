@@ -13,6 +13,7 @@ type Config struct {
 	Server   ServerConfig   `toml:"server"`
 	Database DatabaseConfig `toml:"database"`
 	Redis    RedisConfig    `toml:"redis"`
+	RabbitMQ RabbitMQConfig `toml:"rabbitmq"`
 	Logger   LoggerConfig   `toml:"logger"`
 	Email    EmailConfig    `toml:"email"`
 	Payment  PaymentConfig  `toml:"payment"`
@@ -58,6 +59,17 @@ type RedisConfig struct {
 	WriteTimeout time.Duration `toml:"write_timeout"`
 	PoolTimeout  time.Duration `toml:"pool_timeout"`
 	IdleTimeout  time.Duration `toml:"idle_timeout"`
+}
+
+type RabbitMQConfig struct {
+	Host              string        `toml:"host"`
+	Port              int           `toml:"port"`
+	Username          string        `toml:"username"`
+	Password          string        `toml:"password"`
+	VHost             string        `toml:"vhost"`
+	PrefetchCount     int           `toml:"prefetch_count"`
+	ConnectionTimeout time.Duration `toml:"connection_timeout"`
+	Heartbeat         time.Duration `toml:"heartbeat"`
 }
 
 type LoggerConfig struct {

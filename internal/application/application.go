@@ -11,15 +11,17 @@ import (
 	"loan-service/pkg/adapters"
 	"loan-service/pkg/config"
 	"loan-service/pkg/logger"
+	"loan-service/pkg/rabbitmq"
 	"loan-service/pkg/redis"
 )
 
 type Application struct {
 	// Core dependencies
-	Config *config.Config
-	Logger *logger.Logger
-	DB     *sql.DB
-	Redis  *redis.RedisClient
+	Config   *config.Config
+	Logger   *logger.Logger
+	DB       *sql.DB
+	Redis    *redis.RedisClient
+	RabbitMQ *rabbitmq.RabbitMQClient
 
 	// Repositories
 	LoanRepo repositories.LoanRepositoryInterface
@@ -67,6 +69,19 @@ func (app *Application) WithRedis() *Application {
 		// For now, we'll just log the error and continue
 	}
 	app.Redis = redisClient
+	return app
+}
+
+func (app *Application) WithRabbitMQ() *Application {
+	rabbitmqClient, err := rabbitmq.NewConnection(app.Config.RabbitMQ, app.Logger)
+	if err != nil {
+		app.Logger.Error("Failed to initialize RabbitMQ", map[string]interface{}{
+			"error": err.Error(),
+		})
+		// You might want to handle this error differently based on your requirements
+		// For now, we'll just log the error and continue
+	}
+	app.RabbitMQ = rabbitmqClient
 	return app
 }
 
@@ -120,6 +135,9 @@ func (app *Application) Validate() error {
 	}
 	if app.Redis == nil {
 		return errors.New("redis not initialized")
+	}
+	if app.RabbitMQ == nil {
+		return errors.New("rabbitmq not initialized")
 	}
 
 	return nil

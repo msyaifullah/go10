@@ -24,7 +24,7 @@ conn_max_lifetime = "5m"
 [redis]
 host = "localhost"
 port = 6379
-password = ""
+password = "changeMe123"
 db = 0
 pool_size = 10
 min_idle_conns = 2
@@ -34,6 +34,16 @@ read_timeout = "3s"
 write_timeout = "3s"
 pool_timeout = "4s"
 idle_timeout = "5m"
+
+[rabbitmq]
+host = "localhost"
+port = 5672
+username = "root"
+password = "changeMe123"
+vhost = "/"
+prefetch_count = 10
+connection_timeout = "30s"
+heartbeat = "10s"
 
 [logger]
 level = "debug"
