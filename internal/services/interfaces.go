@@ -17,3 +17,7 @@ type LoanServiceInterface interface {
 	ProcessInvestment(loanID uuid.UUID, req *models.CreateInvestmentRequest) (*models.InvestmentResponse, error)
 	ProcessDisbursement(loanID uuid.UUID, req *models.CreateDisbursementRequest) (*models.DisbursementResponse, error)
 }
+
+type OrderServiceInterface interface {
+	GetPurchasedOrder(ssoID, orderID string) (map[string]interface{}, error)
+}

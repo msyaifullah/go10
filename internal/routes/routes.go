@@ -33,14 +33,15 @@ func SetupRoutes(r *gin.Engine, app *application.Application) {
 	// Add request ID middleware
 	r.Use(RequestIDMiddleware())
 
-	// Health check endpoint
-	r.GET("/health", func(ctx *gin.Context) {
-		ctx.JSON(200, gin.H{
-			"status":      "healthy",
-			"service":     app.Config.App.Name,
-			"environment": app.Config.App.Environment,
-		})
-	})
+	// Liveness and Readiness check endpoints
+	if app.HealthHandler != nil {
+		health := r.Group("/health")
+		{
+			health.GET("/liveness", app.HealthHandler.Liveness)
+			health.GET("/readiness", app.HealthHandler.Readiness)
+			health.GET("", app.HealthHandler.Health)
+		}
+	}
 
 	api := r.Group("/api/v1")
 
@@ -59,5 +60,11 @@ func SetupRoutes(r *gin.Engine, app *application.Application) {
 	files := api.Group("/files")
 	{
 		files.POST("/upload", app.FileHandler.UploadFile)
+	}
+
+	// Order routes
+	orders := api.Group("/me")
+	if app.OrderHandler != nil {
+		orders.GET("/orders", app.OrderHandler.GetPurchasedOrder)
 	}
 }

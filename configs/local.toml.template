@@ -67,3 +67,7 @@ webhook_secret = "test_webhook_secret"
 
 [cron]
 investment_agreement_schedule = "0 */5 * * * *"
+
+[firebase]
+project_id = "airasia-avalon-stg"
+credentials_file = "/Users/masykurisyaifullah/Workspace/spike/go10/configs/service-account.json"

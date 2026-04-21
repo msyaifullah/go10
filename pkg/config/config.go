@@ -18,6 +18,7 @@ type Config struct {
 	Email    EmailConfig    `toml:"email"`
 	Payment  PaymentConfig  `toml:"payment"`
 	Cron     CronConfig     `toml:"cron"`
+	Firebase FirebaseConfig `toml:"firebase"`
 }
 
 type AppConfig struct {
@@ -98,6 +99,11 @@ type PaymentConfig struct {
 
 type CronConfig struct {
 	InvestmentAgreementSchedule string `toml:"investment_agreement_schedule"`
+}
+
+type FirebaseConfig struct {
+	ProjectID       string `toml:"project_id"`
+	CredentialsFile string `toml:"credentials_file"`
 }
 
 func Load(configPath, environment string) (*Config, error) {

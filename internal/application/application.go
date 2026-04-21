@@ -2,6 +2,7 @@
 package application
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 
@@ -10,6 +11,7 @@ import (
 	"loan-service/internal/services"
 	"loan-service/pkg/adapters"
 	"loan-service/pkg/config"
+	"loan-service/pkg/database"
 	"loan-service/pkg/logger"
 	"loan-service/pkg/rabbitmq"
 	"loan-service/pkg/redis"
@@ -20,8 +22,9 @@ type Application struct {
 	Config   *config.Config
 	Logger   *logger.Logger
 	DB       *sql.DB
-	Redis    *redis.RedisClient
-	RabbitMQ *rabbitmq.RabbitMQClient
+	Redis     *redis.RedisClient
+	RabbitMQ  *rabbitmq.RabbitMQClient
+	Firestore *database.FirestoreAdapter
 
 	// Repositories
 	LoanRepo repositories.LoanRepositoryInterface
@@ -32,12 +35,15 @@ type Application struct {
 	FileAdapter    adapters.FileAdapterInterface
 
 	// Services
-	LoanService services.LoanServiceInterface
-	CronService *services.CronService
+	LoanService  services.LoanServiceInterface
+	CronService  *services.CronService
+	OrderService services.OrderServiceInterface
 
 	// Handlers
-	LoanHandler *handlers.LoanHandler
-	FileHandler *handlers.FileHandler
+	LoanHandler   *handlers.LoanHandler
+	FileHandler   *handlers.FileHandler
+	OrderHandler  *handlers.OrderHandler
+	HealthHandler *handlers.HealthHandler
 }
 
 func NewApplication() *Application {
@@ -85,6 +91,30 @@ func (app *Application) WithRabbitMQ() *Application {
 	return app
 }
 
+func (app *Application) WithFirestore() *Application {
+	if app.Config.Firebase.ProjectID == "" {
+		app.Logger.Info("Firebase ProjectID not set, skipping Firestore initialization", nil)
+		return app
+	}
+	
+	// Create a background context for the Firestore client
+	ctx := context.Background()
+	firestoreAdapter, err := database.NewFirestoreAdapter(
+		ctx,
+		app.Config.Firebase.ProjectID,
+		app.Config.Firebase.CredentialsFile,
+		app.Logger,
+	)
+	if err != nil {
+		app.Logger.Error("Failed to initialize Firestore", map[string]interface{}{
+			"error": err.Error(),
+		})
+	} else {
+		app.Firestore = firestoreAdapter
+	}
+	return app
+}
+
 func (app *Application) WithRepositories() *Application {
 	app.LoanRepo = repositories.NewLoanRepository(app.DB, app.Logger)
 	return app
@@ -114,12 +144,22 @@ func (app *Application) WithServices() *Application {
 		app.Config,
 	)
 
+	if app.Firestore != nil {
+		app.OrderService = services.NewOrderService(app.Firestore, app.Logger)
+	}
+
 	return app
 }
 
 func (app *Application) WithHandlers() *Application {
 	app.LoanHandler = handlers.NewLoanHandler(app.LoanService, app.Logger)
 	app.FileHandler = handlers.NewFileHandler(app.Logger, app.FileAdapter)
+	app.HealthHandler = handlers.NewHealthHandler(app.DB, app.Redis, app.Config)
+	
+	if app.OrderService != nil {
+		app.OrderHandler = handlers.NewOrderHandler(app.OrderService, app.Logger)
+	}
+	
 	return app
 }
 
